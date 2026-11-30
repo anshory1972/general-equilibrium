@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>General Equilibrium Simulation</title>
+<style>
+:root{
+  color-scheme:light;
+  --page:#eef2f7; --card:#ffffff; --ink:#152238; --text:#3c4a60; --muted:#637089; --line:#e2e8f0; --grid:#eef1f6; --axis:#b3bdcc;
+  --navy:#14304f; --dd:#2a78d6; --ss:#d9661a; --ac:#6a4fc0; --tr:#14946a; --pi:#152238; --ic:#2a78d6; --bl:#c2458a;
+  --guide0:#c6ceda; --guide1:#76839a;
+}
+*{box-sizing:border-box}
+html{background:var(--page)}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+header{background:linear-gradient(100deg,#10263f 0%,#1b4470 60%,#24598f 100%);color:#fff}
+.bar{max-width:1900px;margin:0 auto;padding:7px 18px;min-height:46px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+h1{font-size:18px;line-height:1.25;font-weight:650;margin:0}
+.by{margin:0;font-size:13px;color:#c7d8ec}
+.dl{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;background:#fff;color:var(--navy);font-size:13px;line-height:1.3;font-weight:600;text-decoration:none;white-space:nowrap;transition:background .15s}
+.dl:hover{background:#dcebfb}
+.dl svg{display:block}
+main{max-width:1900px;margin:0 auto;padding:10px 14px 12px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:12px;align-items:stretch}
+.controls{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(21,34,56,.07);display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.ctl label sub{line-height:0}
+.ctl > .base{line-height:1.2;margin:-1px 0 0}
+.controls h2{display:flex;align-items:center;gap:7px;font-size:12.5px;line-height:1.3;font-weight:650;margin:0 0 clamp(3px,calc((100vh - 580px)*.04),10px);color:var(--ink)}
+.controls h2::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--c)}
+.grp.c{--c:var(--dd)} .grp.p{--c:var(--ss)}
+.ctl{margin:0 0 clamp(3px,calc((100vh - 580px)*.055),16px)}
+.ctl .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px;line-height:1.3;white-space:nowrap;color:var(--text)}
+.ctl .val{font-variant-numeric:tabular-nums;font-weight:700;font-size:12.5px;color:var(--ink)}
+.ctl.on .val{color:var(--c)}
+.ctl .base{color:var(--muted);font-size:10.5px;margin-right:6px;font-variant-numeric:tabular-nums}
+.ctl input{-webkit-appearance:none;appearance:none;width:100%;height:16px;margin:0;display:block;background:none;cursor:pointer}
+.ctl input:focus{outline:none}
+.ctl input::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:
+  linear-gradient(#7d8aa0,#7d8aa0) calc(6px + (100% - 12px)*var(--b)) 50%/2px 12px no-repeat,
+  linear-gradient(var(--c),var(--c)) 0 50%/calc(7px + (100% - 14px)*var(--f)) 4px no-repeat,
+  linear-gradient(#dfe5ee,#dfe5ee) 0 50%/100% 4px no-repeat}
+.ctl input::-moz-range-track{height:14px;border-radius:7px;background:
+  linear-gradient(#7d8aa0,#7d8aa0) calc(6px + (100% - 12px)*var(--b)) 50%/2px 12px no-repeat,
+  linear-gradient(var(--c),var(--c)) 0 50%/calc(7px + (100% - 14px)*var(--f)) 4px no-repeat,
+  linear-gradient(#dfe5ee,#dfe5ee) 0 50%/100% 4px no-repeat}
+.ctl input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 1px 3px rgba(21,34,56,.28)}
+.ctl input::-moz-range-thumb{box-sizing:border-box;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 1px 3px rgba(21,34,56,.28)}
+.ctl input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(42,120,214,.28)}
+.ctl input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(42,120,214,.28)}
+.fixed{font-size:11px;line-height:1.3;color:var(--muted)}
+#reset{font:inherit;width:100%;margin:0;padding:6px 8px;font-size:12.5px;line-height:1.3;font-weight:600;color:#fff;background:var(--navy);border:0;border-radius:8px;cursor:pointer;transition:background .15s}
+#reset:hover{background:#24598f}
+#reset:focus-visible,.dl:focus-visible{outline:3px solid #8fbdf2;outline-offset:2px}
+.legend{font-size:11px;line-height:1.5;color:var(--muted);border-top:1px solid var(--line);padding-top:6px}
+.legend svg{vertical-align:middle;margin-right:4px}
+.diagram{overflow-x:auto;min-width:0}
+.diagram svg{display:block;width:100%;height:auto;max-height:calc(100vh - 68px)}
+@media (max-width:900px){
+  main{grid-template-columns:minmax(0,1fr)}
+  .diagram svg{min-width:900px;max-height:none}
+  .dl{margin-left:0}
+}
+@media (min-width:1500px) and (min-height:800px){
+  main{grid-template-columns:290px minmax(0,1fr)}
+  .controls{padding:14px 16px}
+  .ctl .top{font-size:14px} .ctl .val{font-size:15px} .ctl .base{font-size:12.5px}
+  .controls h2{font-size:15px} .fixed,.legend{font-size:12.5px}
+  #reset{font-size:14px;padding:9px}
+  .ctl{margin-bottom:clamp(8px,calc((100vh - 700px)*.075),22px)}
+}
+.nw{white-space:nowrap}
+svg text{font-family:inherit;font-variant-numeric:tabular-nums}
+.card{filter:drop-shadow(0 1px 2px rgba(21,34,56,.08))}
+.note{max-width:1900px;margin:0 auto;padding:4px 14px 28px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:1100px){.cards{grid-template-columns:minmax(0,1fr)}}
+.cards section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;box-shadow:0 1px 3px rgba(21,34,56,.07);color:var(--text);font-size:14.5px}
+.cards h2{font-size:16px;margin:0 0 8px;color:var(--ink);font-weight:650}
+.cards p{margin:0 0 8px}
+.cards ol,.cards ul{margin:0;padding-left:20px}
+.cards li{margin:0 0 8px}
+.cards li::marker{color:var(--dd);font-weight:600}
+.cards sub,.cards sup,.fixed sub{line-height:0}
+.muted{color:var(--muted);font-size:13px;margin:12px 4px 0}
+.grp.e{--c:#14304f} .grp.t{--c:#d9661a} .grp.u{--c:#14946a}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>General Equilibrium in a Closed Economy: Two Goods, Two Factors</h1>
+  <p class="by">by Arief Anshory Yusuf</p>
+  <a class="dl" id="download" href="excelcgeppf.xlsx" download><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1.5v7M4 6l3 3 3-3M1.5 12.5h11"/></svg>Download Excel file</a>
+</div></header>
+
+<main>
+  <aside class="controls" id="controls">
+    <button id="reset" type="button">↺ Restore original parameters</button>
+    <div class="grp e"><h2>Endowment</h2><div id="grp-e"></div></div>
+    <div class="grp t"><h2>Technology</h2><div id="grp-t"></div></div>
+    <div class="grp u"><h2>Preference</h2><div id="grp-u"></div></div>
+    <div class="legend">
+      <div><svg width="34" height="10"><line x1="1" y1="5" x2="33" y2="5" stroke="#637089" stroke-width="1.7" stroke-dasharray="5 4"/></svg>Initial equilibrium</div>
+      <div><svg width="34" height="10"><line x1="1" y1="5" x2="33" y2="5" stroke="#152238" stroke-width="2.6" stroke-linecap="round"/></svg>Changed equilibrium</div>
+      <div><svg width="34" height="10"><line x1="1" y1="5" x2="33" y2="5" stroke="#76839a" stroke-width="1.3" stroke-dasharray="2 3"/></svg>Equilibrium quantities</div>
+    </div>
+  </aside>
+
+  <div class="diagram"><svg id="fig" viewBox="-6 -4 1492 824" role="img" aria-label="Edgeworth box, production possibility frontier and simulation results"></svg></div>
+</main>
+
+<div class="note">
+<div class="cards">
+<section>
+  <h2>About this tool</h2>
+  <p>This simulation tool is used to demonstrate general equilibrium in a closed economy with two goods and two factors of production (capital and labor), which is a subtopic of microeconomic theory. Teachers or students can modify parameters such as the availability of labor, capital, production function parameters, and consumer preference parameters to see their graphical impact on the new general equilibrium.</p>
+  <p>Move the sliders on the left to change the parameters. The graphs and the table show the effect at once. Dashed lines show the initial equilibrium. Solid lines show the changed equilibrium.</p>
+</section>
+<section>
+  <h2>Specification</h2>
+  <ul>
+    <li>Technology: X<sub>1</sub> = A<sub>1</sub>K<sub>1</sub><sup>α</sup>L<sub>1</sub><sup>1−α</sup> and X<sub>2</sub> = A<sub>2</sub>K<sub>2</sub><sup>β</sup>L<sub>2</sub><sup>1−β</sup>.</li>
+    <li>Consumer's preference: U = X<sub>1</sub><sup>γ</sup>X<sub>2</sub><sup>1−γ</sup>.</li>
+    <li>Endowment: K<sub>1</sub> + K<sub>2</sub> = K<sub>S</sub> and L<sub>1</sub> + L<sub>2</sub> = L<sub>S</sub>.</li>
+  </ul>
+</section>
+<section>
+  <h2>Equilibrium</h2>
+  <ul>
+    <li>Capital in sector 1: <span class="nw">K<sub>1</sub> = αγK<sub>S</sub> / (β(1−γ) + αγ)</span>.</li>
+    <li>Labor in sector 1: <span class="nw">L<sub>1</sub> = (1−α)γL<sub>S</sub> / ((1−β)(1−γ) + (1−α)γ)</span>.</li>
+    <li>Wage relative to rent: <span class="nw">W/R = ((1−α)/α)(K<sub>1</sub>/L<sub>1</sub>)</span>.</li>
+    <li>Relative price: <span class="nw">P<sub>1</sub>/P<sub>2</sub> = (γ/(1−γ))(X<sub>2</sub>/X<sub>1</sub>)</span>.</li>
+    <li>Contract curve: <span class="nw">K<sub>1</sub> = α(1−β)L<sub>1</sub>K<sub>S</sub> / (α(1−β)L<sub>1</sub> + β(1−α)(L<sub>S</sub>−L<sub>1</sub>))</span>.</li>
+  </ul>
+</section>
+</div>
+<p class="muted">Web version of the Excel tool excelcgeppf.xlsx. The equations and initial values are the same as in the Excel file.</p>
+</div>
+
+<script>
+(function(){
+"use strict";
+var BASE = {KS:100, LS:100, A1:1, A2:1, alpha:0.6, beta:0.3, gamma:0.3};
+var DEFS = [
+  {k:"KS",    grp:"e", label:"Capital supply (K<sub>S</sub>)",            min:10,   max:150,  step:1,    dec:0},
+  {k:"LS",    grp:"e", label:"Labor supply (L<sub>S</sub>)",              min:10,   max:150,  step:1,    dec:0},
+  {k:"A1",    grp:"t", label:"Productivity, good 1 (A<sub>1</sub>)",      min:0.2,  max:2,    step:0.01, dec:2},
+  {k:"A2",    grp:"t", label:"Productivity, good 2 (A<sub>2</sub>)",      min:0.2,  max:2,    step:0.01, dec:2},
+  {k:"alpha", grp:"t", label:"Capital share, good 1 (α)",                 min:0.05, max:0.95, step:0.01, dec:2},
+  {k:"beta",  grp:"t", label:"Capital share, good 2 (β)",                 min:0.05, max:0.95, step:0.01, dec:2},
+  {k:"gamma", grp:"u", label:"Share of good 1 (γ)",                       min:0.05, max:0.95, step:0.01, dec:2}
+];
+var cur = Object.assign({}, BASE);
+
+function fmt(v, d){
+  if (!isFinite(v)) return "–";
+  return v.toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d}).replace("-", "−");
+}
+
+// ---------- model ----------
+function model(s){
+  var m = {s:s}, a = s.alpha, b = s.beta, g = s.gamma;
+  m.K1 = a*g*s.KS/(b*(1-g) + a*g);
+  m.L1 = (1-a)*g*s.LS/((1-b)*(1-g) + (1-a)*g);
+  m.K2 = s.KS - m.K1;
+  m.L2 = s.LS - m.L1;
+  m.X1 = s.A1*Math.pow(m.K1, a)*Math.pow(m.L1, 1-a);
+  m.X2 = s.A2*Math.pow(m.K2, b)*Math.pow(m.L2, 1-b);
+  m.wr = ((1-a)/a)*(m.K1/m.L1);
+  m.icept = m.K1 + m.wr*m.L1;
+  m.U  = Math.pow(m.X1, g)*Math.pow(m.X2, 1-g);
+  m.p  = (g/(1-g))*(m.X2/m.X1);
+  m.pIcept = m.X2 + m.p*m.X1;
+  m.contract = function(L){ return a*(1-b)*L*s.KS/(a*(1-b)*L + b*(1-a)*Math.max(s.LS-L, 0)); };
+  m.iso1 = function(L){ return Math.pow(m.X1/(s.A1*Math.pow(L, 1-a)), 1/a); };
+  m.iso2 = function(L){ return s.KS - Math.pow(m.X2/(s.A2*Math.pow(Math.max(s.LS-L, 0), 1-b)), 1/b); };
+  m.ppf  = function(L){
+    var K = m.contract(L);
+    return [s.A1*Math.pow(K, a)*Math.pow(L, 1-a),
+            s.A2*Math.pow(Math.max(s.KS-K, 0), b)*Math.pow(Math.max(s.LS-L, 0), 1-b)];
+  };
+  m.ic = function(x){ return Math.pow(m.U/Math.pow(x, g), 1/(1-g)); };
+  return m;
+}
+window.geModel = model; // exposed for checking against the Excel values
+
+// ---------- drawing helpers ----------
+var NS = "http://www.w3.org/2000/svg";
+var svg = document.getElementById("fig");
+function el(tag, attrs, parent){
+  var e = document.createElementNS(NS, tag);
+  for (var a in attrs) e.setAttribute(a, attrs[a]);
+  (parent || svg).appendChild(e);
+  return e;
+}
+// "_x" in a text makes the next character a subscript
+function txt(x, y, s, attrs, parent){
+  var a = Object.assign({x:x, y:y, "font-size":14, fill:"var(--ink)"}, attrs || {});
+  var t = el("text", a, parent), size = a["font-size"], parts = s.split("_"), drop = false;
+  parts.forEach(function(p, i){
+    var rest = p;
+    if (i > 0){
+      el("tspan", {dy:4, "font-size":Math.round(size*0.75)}, t).textContent = p.charAt(0);
+      rest = p.slice(1); drop = true;
+    }
+    if (rest) { el("tspan", drop ? {dy:-4} : {}, t).textContent = rest; drop = false; }
+  });
+  return t;
+}
+function clampPx(v){ return Math.max(-3000, Math.min(5000, v)); }
+function sample(a, b, n, f){
+  var out = [];
+  // points are closer together near both ends of the range
+  for (var i=0;i<=n;i++){ var t = a + (b-a)*(1-Math.cos(Math.PI*i/n))/2; out.push(f(t)); }
+  return out;
+}
+
+var CW = 732, CH = 556, CX = [0, 748];
+function plot(i, right){ return {i:i, x0:CX[i]+76, x1:CX[i]+CW-right, y1:96, y0:500}; }
+var BOX = plot(0, 58), PPF = plot(1, 34);
+function sx(P, v){ return P.x0 + v/P.xmax*(P.x1-P.x0); }
+function sy(P, v){ return P.y0 - v/P.ymax*(P.y0-P.y1); }
+
+var defs = el("defs", {});
+var layerCards = el("g", {}), layer = el("g", {});
+function card(x, y, w, h){
+  el("rect", {x:x, y:y, width:w, height:h, rx:12, fill:"var(--card)", stroke:"var(--line)", "class":"card"}, layerCards);
+}
+card(CX[0], 0, CW, CH); card(CX[1], 0, CW, CH); card(0, 572, 1480, 244);
+
+function cardTitle(cx, y, s){ txt(cx, y, s, {"text-anchor":"middle", "font-size":17, "font-weight":650}, layer); }
+function keys(cx, y, list){
+  var items = list.map(function(it){
+    var t = txt(0, y+4.5, it[1], {"font-size":14, fill:"var(--text)"}, layer);
+    return {t:t, c:it[0], thin:it[2], w:t.getComputedTextLength()};
+  });
+  var x = cx - (items.reduce(function(a, it){ return a + 28 + it.w; }, 0) + 22*(items.length-1))/2;
+  items.forEach(function(it){
+    el("line", {x1:x+1.5, y1:y, x2:x+20, y2:y, stroke:it.c, "stroke-width":it.thin ? 1.8 : 3, "stroke-linecap":"round"}, layer);
+    it.t.setAttribute("x", x+28);
+    x += 28 + it.w + 22;
+  });
+}
+function axes(P, xstep, ystep, xlab, ylab){
+  var v;
+  for (v=0; v<=P.xmax+1e-9; v+=xstep){
+    if (v > 0) el("line", {x1:sx(P,v), y1:P.y0, x2:sx(P,v), y2:P.y1, stroke:"var(--grid)"}, layer);
+    txt(sx(P,v), P.y0+23, fmt(v,0), {"text-anchor":"middle", "font-size":13, fill:"var(--muted)"}, layer);
+  }
+  for (v=0; v<=P.ymax+1e-9; v+=ystep){
+    if (v > 0) el("line", {x1:P.x0, y1:sy(P,v), x2:P.x1, y2:sy(P,v), stroke:"var(--grid)"}, layer);
+    txt(P.x0-11, sy(P,v)+4.5, fmt(v,0), {"text-anchor":"end", "font-size":13, fill:"var(--muted)"}, layer);
+  }
+  el("line", {x1:P.x0, y1:P.y0, x2:P.x1, y2:P.y0, stroke:"var(--axis)", "stroke-width":1.4}, layer);
+  el("line", {x1:P.x0, y1:P.y0, x2:P.x0, y2:P.y1, stroke:"var(--axis)", "stroke-width":1.4}, layer);
+  txt((P.x0+P.x1)/2, P.y0+46, xlab, {"text-anchor":"middle", fill:"var(--text)"}, layer);
+  side(P.x0-52, (P.y0+P.y1)/2, ylab);
+}
+function side(x, y, s){
+  txt(x, y, s, {"text-anchor":"middle", fill:"var(--text)", transform:"rotate(-90 "+x+" "+y+")"}, layer);
+}
+function path(P, pts, color, base, clip, thin){
+  var d = "", pen = false;
+  pts.forEach(function(p){
+    if (!isFinite(p[0]) || !isFinite(p[1])) { pen = false; return; }
+    d += (pen ? "L" : "M") + clampPx(sx(P,p[0])).toFixed(1) + " " + clampPx(sy(P,p[1])).toFixed(1);
+    pen = true;
+  });
+  if (!d) return;
+  var a = {d:d, fill:"none", stroke:color, "stroke-linejoin":"round", "clip-path":"url(#"+clip+")"};
+  if (base){ a["stroke-width"] = thin ? 1.3 : 1.7; a["stroke-dasharray"] = "6 4"; a.opacity = 0.65; }
+  else a["stroke-width"] = thin ? 1.8 : 2.8;
+  el("path", a, layer);
+}
+function clipRect(id, x, y, w, h){
+  el("rect", {x:x, y:y, width:w, height:h}, el("clipPath", {id:id}, defs));
+}
+function dot(P, x, y, base){
+  if (x > P.xmax || y > P.ymax) return;
+  el("circle", base ? {cx:sx(P,x), cy:sy(P,y), r:4.5, fill:"#fff", stroke:"var(--ink)", "stroke-width":2}
+                    : {cx:sx(P,x), cy:sy(P,y), r:6.5, fill:"var(--ink)", stroke:"#fff", "stroke-width":2}, layer);
+}
+function drop(P, x, y, base){
+  if (x > P.xmax || y > P.ymax) return;
+  [[sx(P,x), sy(P,y), sx(P,x), P.y0], [P.x0, sy(P,y), sx(P,x), sy(P,y)]].forEach(function(l){
+    el("line", {x1:l[0], y1:l[1], x2:l[2], y2:l[3], stroke: base ? "var(--guide0)" : "var(--guide1)",
+      "stroke-width":1.3, "stroke-dasharray":"2 4", "class":"guide"}, layer);
+  });
+}
+
+function drawBox(ms){
+  var P = BOX, cx = CX[0] + CW/2;
+  P.xmax = Math.max(ms[0].s.LS, ms[1].s.LS) > 100 ? 150 : 100;
+  P.ymax = Math.max(ms[0].s.KS, ms[1].s.KS) > 100 ? 150 : 100;
+  cardTitle(cx, 29, "Edgeworth box: allocation of capital and labor");
+  keys(cx, 50, [["var(--muted)","contract curve"],["var(--dd)","isoquant, good 1"],["var(--ss)","isoquant, good 2"],["var(--ink)","W/R line",true]]);
+  axes(P, 25, 25, "Labor in sector 1 (L_1) →", "Capital in sector 1 (K_1) →");
+  txt((P.x0+P.x1)/2, P.y1-12, "← Labor in sector 2 (L_2)", {"text-anchor":"middle", fill:"var(--text)"}, layer);
+  side(P.x1+30, (P.y0+P.y1)/2, "← Capital in sector 2 (K_2)");
+  ms.forEach(function(m, i){ drop(P, m.L1, m.K1, i === 0); });
+  ms.forEach(function(m, i){
+    var base = i === 0, s = m.s, id = "c-box" + i;
+    var X = sx(P, s.LS), Y = sy(P, s.KS);
+    clipRect(id, P.x0, Y, X-P.x0, P.y0-Y);
+    el("path", {d:"M"+P.x0+" "+Y+"H"+X+"V"+P.y0, fill:"none", stroke:"var(--navy)", "stroke-width": base ? 1.3 : 2,
+      "stroke-dasharray": base ? "6 4" : "none", opacity: base ? 0.6 : 1}, layer);
+    path(P, sample(0, s.LS, 300, function(L){ return [L, m.contract(L)]; }), "var(--muted)", base, id);
+    path(P, sample(s.LS*1e-4, s.LS, 500, function(L){ return [L, m.iso1(L)]; }), "var(--dd)", base, id);
+    path(P, sample(0, s.LS*(1-1e-4), 500, function(L){ return [L, m.iso2(L)]; }), "var(--ss)", base, id);
+    path(P, [[0, m.icept], [m.icept/m.wr, 0]], "var(--ink)", base, id, true);
+  });
+  ms.forEach(function(m, i){ dot(P, m.L1, m.K1, i === 0); });
+}
+
+function drawPPF(ms){
+  var P = PPF, cx = CX[1] + CW/2;
+  function top(f){ return Math.max(100, Math.ceil(Math.max(f(ms[0]), f(ms[1]))/50 - 1e-9)*50); }
+  P.xmax = top(function(m){ return m.ppf(m.s.LS)[0]; });
+  P.ymax = top(function(m){ return m.ppf(0)[1]; });
+  cardTitle(cx, 29, "Production possibility frontier");
+  keys(cx, 50, [["var(--ac)","production possibility frontier"],["var(--tr)","indifference curve"],["var(--ink)","price line",true]]);
+  axes(P, P.xmax > 150 ? 50 : 25, P.ymax > 150 ? 50 : 25, "Output 1 (X_1)", "Output 2 (X_2)");
+  clipRect("c-ppf", P.x0, P.y1, P.x1-P.x0, P.y0-P.y1);
+  ms.forEach(function(m, i){ drop(P, m.X1, m.X2, i === 0); });
+  ms.forEach(function(m, i){
+    var base = i === 0;
+    path(P, sample(0, m.s.LS, 500, function(L){ return m.ppf(L); }), "var(--ac)", base, "c-ppf");
+    path(P, sample(P.xmax*1e-4, P.xmax, 500, function(x){ return [x, m.ic(x)]; }), "var(--tr)", base, "c-ppf");
+    path(P, [[0, m.pIcept], [m.pIcept/m.p, 0]], "var(--ink)", base, "c-ppf", true);
+  });
+  ms.forEach(function(m, i){ dot(P, m.X1, m.X2, i === 0); });
+}
+
+function niceScale(v){
+  if (v <= 10) return 10;
+  var e = Math.pow(10, Math.floor(Math.log10(v))), list = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+  for (var i=0;i<list.length;i++) if (v <= list[i]*e*(1+1e-9)) return list[i]*e;
+  return 10*e;
+}
+function drawTable(m0, m1){
+  var T = 572, x0 = 26, x1 = 1454;
+  var cols = [["X_1","X1"],["K_1","K1"],["L_1","L1"],["X_2","X2"],["K_2","K2"],["L_2","L2"],["P_1/P_2","p"],["W/R","wr"],["U","U"]];
+  cardTitle(740, T+29, "Simulation results");
+  function cx(i){ return 272 + i*139; }
+  cols.forEach(function(c, i){ txt(cx(i), T+58, c[0], {"text-anchor":"middle", "font-size":16, "font-weight":650}, layer); });
+  el("line", {x1:x0, y1:T+68, x2:x1, y2:T+68, stroke:"var(--axis)", "stroke-width":1.2}, layer);
+  el("line", {x1:x0, y1:T+97, x2:x1, y2:T+97, stroke:"var(--line)"}, layer);
+  el("rect", {x:x0, y:T+127, width:x1-x0, height:30, rx:6, fill:"#eaf2fc"}, layer);
+  ["Initial","Changed","Percent change"].forEach(function(s, i){
+    txt(x0+10, T+88+i*29.5, s, {"font-size":15, fill:"var(--text)", "font-weight": i === 2 ? 600 : 400}, layer);
+  });
+  var ch = cols.map(function(c){ return 100*(m1[c[1]]/m0[c[1]] - 1); });
+  var scale = niceScale(Math.max.apply(null, ch.map(Math.abs)));
+  var zero = T+200, half = 36;
+  if (ch.some(function(v){ return Math.abs(v) >= 0.005; })) txt(x0+10, zero+5, "Scale ±" + fmt(scale, 0) + "%", {"font-size":13, fill:"var(--muted)"}, layer);
+  el("line", {x1:cx(0)-60, y1:zero, x2:cx(8)+60, y2:zero, stroke:"var(--axis)", "stroke-width":1.2}, layer);
+  cols.forEach(function(c, i){
+    var same = Math.abs(ch[i]) < 0.005;
+    var d = c[1] === "p" || c[1] === "wr" ? 3 : 2;
+    txt(cx(i), T+88, fmt(m0[c[1]], d), {"font-size":15, fill:"var(--muted)", "text-anchor":"middle"}, layer);
+    txt(cx(i), T+117.5, fmt(m1[c[1]], d), {"font-size":15, "font-weight":700, "text-anchor":"middle"}, layer);
+    var s = same ? "0.00" : (ch[i] > 0 ? "+" : "") + fmt(ch[i], Math.abs(ch[i]) < 1000 ? 2 : 0);
+    txt(cx(i), T+147, s, {"font-size":15, "font-weight": same ? 400 : 650, fill: same ? "var(--muted)" : "var(--ink)", "text-anchor":"middle"}, layer);
+    if (!same){
+      var h = Math.abs(ch[i])/scale*half;
+      el("rect", {x:cx(i)-24, y: ch[i] > 0 ? zero-h : zero, width:48, height:Math.max(h, 1), rx:Math.min(4, h/2),
+        fill: ch[i] > 0 ? "var(--dd)" : "var(--ss)"}, layer);
+    }
+  });
+}
+
+function clear(g){ while (g.firstChild) g.removeChild(g.firstChild); }
+var mBase = model(BASE);
+function render(){
+  clear(layer); clear(defs);
+  var ms = [mBase, model(cur)];
+  drawBox(ms);
+  drawPPF(ms);
+  drawTable(ms[0], ms[1]);
+}
+
+// ---------- controls ----------
+var inputs = {};
+function show(d){
+  var inp = inputs[d.k];
+  document.getElementById("v-"+d.k).textContent = fmt(cur[d.k], d.dec);
+  inp.style.setProperty("--f", (cur[d.k]-d.min)/(d.max-d.min));
+  inp.style.setProperty("--b", (BASE[d.k]-d.min)/(d.max-d.min));
+  inp.parentNode.classList.toggle("on", Math.abs(cur[d.k]-BASE[d.k]) > 1e-9);
+}
+DEFS.forEach(function(d){
+  var box = document.createElement("div"); box.className = "ctl";
+  var id = "in-" + d.k;
+  box.innerHTML = '<div class="top"><label for="'+id+'">'+d.label+'</label><span class="val" id="v-'+d.k+'"></span></div>' +
+    '<input type="range" id="'+id+'" min="'+d.min+'" max="'+d.max+'" step="'+d.step+'" value="'+BASE[d.k]+'">' +
+    '<div class="base">initial '+fmt(BASE[d.k], d.dec)+'</div>';
+  document.getElementById("grp-" + d.grp).appendChild(box);
+  inputs[d.k] = box.querySelector("input");
+  inputs[d.k].addEventListener("input", function(){ cur[d.k] = parseFloat(inputs[d.k].value); show(d); render(); });
+  show(d);
+});
+document.getElementById("reset").addEventListener("click", function(){
+  DEFS.forEach(function(d){ inputs[d.k].value = BASE[d.k]; cur[d.k] = BASE[d.k]; show(d); });
+  render();
+});
+render();
+})();
+</script>
+</body>
+</html>
